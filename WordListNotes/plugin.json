@@ -1,0 +1,15 @@
+{
+  "InternalName": "WordListNotes",
+  "Name": "Word List Notes",
+  "Author": "Izik",
+  "Version": "1.0.0",
+  "Description": "Give the phrases saved in the Chaos Gate's Word List your own names, with a short description of the one you are on. Square on the Word List opens the editor. Only what you see changes: the phrase and where it warps stay the same.",
+  "Assembly": "WordListNotes.dll",
+  "Tags": [
+    "chaos gate",
+    "word list",
+    "notes"
+  ],
+  "ApiLevel": 18,
+  "Changelog": "1.0.0: first public version."
+}

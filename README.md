@@ -25,7 +25,7 @@ Instructions are replaced with `GameMemory.PatchCode` by jumps to blocks written
 - [`test_list.py`](dev/test_list.py) runs the game's own Word List functions with it in an emulator.
 - [`test`](test/Test.cs) checks the editor and the saved names: `dotnet run --project test`.
 
-Made for client 0.1.825a. It is added only if the game code it relies on is exactly as in that version. After a game update it does nothing until it is updated, and says so in its settings.
+Made for client 0.1.825a as updated on December 31, 2026. It is added only if the game code it relies on is exactly as in that version. After a game update it does nothing until it is updated, and says so in its settings.
 
 ## Build
 

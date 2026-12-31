@@ -13,8 +13,8 @@ R={n[11:]:v for n,v in globals().items() if n.startswith('UC_X86_REG_')}
 M64=(1<<64)-1
 f32=lambda x:struct.unpack('<f',struct.pack('<I',x&0xffffffff))[0]
 def emulator(patched):
-    u=Uc(UC_ARCH_X86,UC_MODE_64); u.mem_map(0x140000000,0x4000000)
-    for v,r,n in ((0x1000,0x400,0x1520a00),(0x1522000,0x1520e00,0x2778800),(0x3c9b000,0x3c99600,0x53400)): u.mem_write(0x140000000+v,d[r:r+n])
+    u=Uc(UC_ARCH_X86,UC_MODE_64); u.mem_map(0x140000000,0x4200000)
+    for v,r,n in ((0x1000,0x400,0x1544000),(0x1545000,0x1544400,0x2b3ce00),(0x4082000,0x4081200,0x53400)): u.mem_write(0x140000000+v,d[r:r+n])
     for a in (NOTES,CAVE,HEAP,MENU,STK,OUT): u.mem_map(a,0x100000)
     if patched:
         b=bytearray(CODE); off=struct.unpack('<4I',b[:16])
@@ -23,7 +23,7 @@ def emulator(patched):
         for k,a in P:
             assert a//8==(a+4)//8
             u.mem_write(a,b'\xe9'+struct.pack('<i',CAVE+off[k]-(a+5)))
-    u.mem_write(0x141522958,struct.pack('<QQ',0x140000100,0x140000200)); u.mem_write(0x141522190,struct.pack('<Q',0x140000400)); u.mem_write(0x1415222D8,struct.pack('<Q',0x140000500))
+    u.mem_write(0x141545990,struct.pack('<QQ',0x140000100,0x140000200)); u.mem_write(0x1415451C8,struct.pack('<Q',0x140000400)); u.mem_write(0x141545310,struct.pack('<Q',0x140000500))
     who=[None]; u.hook_add(UC_HOOK_CODE,lambda *a:who[0].hook(*a)); return u,who
 UCS={p:emulator(p) for p in (0,1)}
 NAMES=[]
@@ -69,17 +69,17 @@ class G:
     def arg(s,i): return s.q(s.reg('RSP')+8+8*i)&M64
     def hook(s,u,a,n,_):
         if a==0x140000300: u.emu_stop()
-        elif a==0x140C0EBC0: s.ret(0 if s.fail and s.log and s.reg('R8')==0x1e00 else s.alloc(s.reg('R8')))
+        elif a==0x140C30D30: s.ret(0 if s.fail and s.log and s.reg('R8')==0x1e00 else s.alloc(s.reg('R8')))
         elif a==0x140000500: u.mem_write(s.reg('RCX'),bytes(u.mem_read(s.reg('RDX'),s.reg('R8')))); s.ret(s.reg('RCX'))
-        elif a==0x1414A61D6: u.mem_write(s.reg('RCX'),bytes(u.mem_read(s.reg('RDX'),s.reg('R8')))); s.ret(s.reg('RCX'))
+        elif a==0x1414C8E16: u.mem_write(s.reg('RCX'),bytes(u.mem_read(s.reg('RDX'),s.reg('R8')))); s.ret(s.reg('RCX'))
         elif a==0x140000100: s.ret(1)
         elif a==0x140000200: del s.live[s.reg('R8')]; s.ret(1)
         elif a==0x140000400:
             p,n=s.reg('R8'),s.reg('R9'); o=s.live.pop(p); m=s.alloc(n); u.mem_write(m,bytes(u.mem_read(p,min(o,n)))); s.ret(m)
-        elif a==0x1406A4450: assert s.reg('RCX')==MENU; s.sounds.append(s.reg('RDX')&0xffffffff); s.ret()
-        elif a in (0x140703D60,0x140703980):
-            t=bytes(u.mem_read(s.arg(5),s.arg(6))).decode(); s.log.append(('text' if a==0x140703D60 else 'sign',s.reg('RCX'),s.reg('RDX'),s.reg('R8')&0xffffffff,f32(s.reg('XMM3')&0xffffffff),f32(s.arg(4)),t)+((s.arg(7)&0xffffffff,) if a==0x140703D60 else ())); s.ret()
-        elif a==0x1407F4C70:
+        elif a==0x1406B79E0: assert s.reg('RCX')==MENU; s.sounds.append(s.reg('RDX')&0xffffffff); s.ret()
+        elif a in (0x140716570,0x140716070):
+            t=bytes(u.mem_read(s.arg(5),s.arg(6))).decode(); s.log.append(('text' if a==0x140716570 else 'sign',s.reg('RCX'),s.reg('RDX'),s.reg('R8')&0xffffffff,f32(s.reg('XMM3')&0xffffffff),f32(s.arg(4)),t)+((s.arg(7)&0xffffffff,) if a==0x140716570 else ())); s.ret()
+        elif a==0x1407FAAE0:
             p,c=s.reg('RCX'),s.reg('RDX'); e=[]
             for i in range(c):
                 x=bytearray(u.mem_read(p+0x78*i,0x78)); x[8:16]=bytes(8); e.append(re.sub(rb'.[\xf0-\xff]\x07P',b'????',bytes(x),flags=re.S))     # stack addresses left over in unused bytes
@@ -92,13 +92,13 @@ class G:
         for r,v in keep.items(): assert s.reg(r)==v,r
         assert s.reg('RSP')==STK+0x80000 and s.u.reg_read(R['XMM6'])==77
         return s.reg('RAX')
-    def draw(s): s.call(0x1406851F0); return s.log
+    def draw(s): s.call(0x1406983F0); return s.log
 n=0
 def eq(a,b):
     global n; n+=1; assert a==b,(str(a)[:600],str(b)[:600])
 mem=lambda g:bytes(g.u.mem_read(MENU,0x6000))
 g=G(0)
-def word(i): p,l=struct.unpack('<QQ',g.u.mem_read(0x141541378+16*i,16)); return bytes(g.u.mem_read(p,l)).decode()
+def word(i): p,l=struct.unpack('<QQ',g.u.mem_read(0x14155E1D0+16*i,16)); return bytes(g.u.mem_read(p,l)).decode()
 def text(p): return ' '.join(word(i) for i in p)
 L=[(3*i,3*i+1,3*i+2) for i in range(1,13)]
 texts=lambda log:[x[6] for x in log if x[0]=='text']
@@ -135,7 +135,7 @@ for md,pg,cnt,cap in ((0,0,3,64),(2,0,3,64),(2,3,3,64),(2,2,0,64),(2,2,3,-1),(1,
         except (UcError,AssertionError): r.append('beyond the test')
     eq(*r); print('page',md,pg,'compared' if r[0]!='beyond the test' else 'not run')
 # buttons
-FN=0x140683720
+FN=0x140696920
 def press(p,edx,r8=None,chosen=1,**k):
     g=G(p); g.phrases(L[:12],chosen,0); [g.__getattribute__(f)(a,v) for f,a,v in k.get('set',[])]; g.res=g.call(FN,MENU,edx,edx if r8 is None else r8)&0xff; return g
 for bt in (0,0x1000,0x4000,0x40,0x10,0x8000,0x2000):
